@@ -1,0 +1,11 @@
+/* Wired (TRRS) split transport for ZMK.  ZMK's wired split is FULL-DUPLEX UART:
+ * it needs two data wires between the halves (TX on one side to RX on the other and back),
+ * on the controller's standard UART pins (D0/D1 on a Pro Micro footprint).
+ * It does NOT work over a single-data-wire TRRS (the QMK "serial" style).
+ * Needs an nRF52840 or RP2040 Pro Micro-footprint controller, not an ATmega32U4. */
+/ {
+    wired_split {
+        compatible = "zmk,wired-split";
+        device = <&pro_micro_serial>;
+    };
+};

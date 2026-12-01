@@ -1,0 +1,34 @@
+config KLOR_OLED
+	bool "KLOR OLED screens (layer display on the central half, rolling cat on the other)"
+	default y
+	select DISPLAY
+	select I2C
+	help
+	  Drives the SSD1306 OLED directly through Zephyr's display API.
+	  Build with CONFIG_ZMK_DISPLAY=n so ZMK's LVGL status screen does not fight over the panel.
+
+if KLOR_OLED
+
+config KLOR_OLED_MODE
+	int "Screen: 0 = auto (central = layer, peripheral = cat), 1 = layer, 2 = cat"
+	range 0 2
+	default 0
+
+config KLOR_OLED_ROTATION
+	int "Rotate the picture on the panel (0, 90, 180, 270)"
+	default 0
+
+config KLOR_OLED_INVERT
+	bool "Invert colours (set if the screen shows dark-on-light)"
+	default n
+
+config KLOR_OLED_FPS
+	int "Cat animation frames per second"
+	range 1 20
+	default 8
+
+config KLOR_OLED_BLANK_ON_IDLE
+	bool "Blank the OLED when the keyboard goes idle (saves battery, avoids burn-in)"
+	default y
+
+endif # KLOR_OLED

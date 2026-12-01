@@ -1,109 +1,55 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="/docs/images/klor-font-logo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="/docs/images/klor-font-logo-bright.svg">
-  <img alt="KLOR logo font" src="/docs/images/klor-font-logo-bright.svg">
-</picture>
+# KLOR ZMK config (ported from `mainklor.vil`) - TRRS wired, no RGB, no haptics
 
-# KLOR SPLIT KEYBOARD
+Same 4 layers, combos, key overrides, encoder maps and macro as your Vial export, plus a layer screen on the **right** OLED and a rolling cat on the **left** OLED (previews in `preview/`).
 
-KLOR is a 36-42 key column-staggered split keyboard. It supports a per-key RGB matrix, encoders, OLED displays, haptic feedback, speakers, a Pixart Paw3204 trackball, the [SplitKB tenting puck](https://splitkb.com/products/tenting-puck), and four different layouts, through break-off parts.
+## Build (GitHub Actions)
 
-***
+`.github/workflows/build.yml` builds on every push. Drop this into a fork of `GEIGEIGEIST/zmk-config-klor` (it supplies the KLOR shield in `config/boards/shields/klor/`; this repo does not contain one), push, open **Actions**, download the `firmware` artifact: `klor_left.uf2`, `klor_right.uf2`, `settings_reset.uf2`.
 
-## LAYOUTS
+Pinned to ZMK **v0.3.0** in two places that must match: `config/west.yml` and the `@v0.3.0` in the workflow.
+To follow ZMK `main` (Zephyr 4.1) set both to `main` and change board names to `nice_nano//zmk` in `build.yaml`.
 
-![KLOR layouts](/docs/images/klor-layouts.svg)
+## If the build says "No shield named 'klor_right' found"
 
-***
+This repo does not contain the KLOR shield, your fork does. Find the folder holding `klor_left.overlay` / `Kconfig.shield` in your fork:
+- `boards/shields/klor/` at the repo root: works with the `zephyr/module.yml` in this zip (it sets `board_root: .`). **Do not overwrite your own `zephyr/module.yml`, `CMakeLists.txt` or `Kconfig` if you already have them: merge instead.**
+- `config/boards/shields/klor/`: works as is.
+- Neither exists (fresh repo): copy the shield folder over from `GEIGEIGEIST/zmk-config-klor`.
 
-## IMAGES
+## Before you push: set your controller
 
-![KLOR polydactyl](/docs/images/KLOR_polydactyl_DES01.jpg)
+`build.yaml` says `nice_nano_v2`. Change all three entries if your KLOR has something else (e.g. `sparkfun_pro_micro_rp2040`). ATmega32U4 Pro Micros / Elite-C cannot run ZMK at all.
 
-![KLOR polydactyl](/docs/images/KLOR_polydactyl_DES02.jpg)
+## Wired TRRS: the important part
 
-▲ KLOR polydactyl with 3DP case and DES keycaps.
+- ZMK's wired split is **full-duplex UART**, i.e. **two data wires** through the cable (plus VCC/GND). It does **not** work over a single-data-wire TRRS like QMK's `SOFT_SERIAL_PIN`. If your KLOR's jack only carries one data line, ZMK cannot run the halves over the cable (the halves would need Bluetooth, which needs an nRF52840 controller and the original BLE setup, not this config).
+- `config/klor_wired.dtsi` points ZMK at the controller's standard Pro Micro UART (`&pro_micro_serial`, D0/D1). If your PCB routes the cable to other pins this needs a pinctrl override; the OLED I2C is not on those pins.
+- **USB goes in the RIGHT half.** The right half is built as the split central (so it knows the active layer for the layer screen); the left is powered through the cable. Deep sleep is off for that reason.
+- For a Bluetooth split instead: delete the `#include "klor_wired.dtsi"` line in the keymap and the two wired lines in `config/klor.conf`.
 
-***
+## No RGB / haptics
 
-![KLOR saegewerk](/docs/images/KLOR_saegewerk_GRID01.jpg)
+Nothing here enables underglow, per-key RGB or haptics. The three Vial encoder steps that were RGB actions (right knob clockwise on NUM, left knob both ways on FN) are now `&none`.
 
-![KLOR saegewerk](/docs/images/KLOR_saegewerk_GRID02.jpg)
+## Flash
 
-▲ KLOR saegewerk with stacked acrylic case and GRID keycaps.
+1. `settings_reset.uf2` onto each half (nRF boards), then `klor_left.uf2` / `klor_right.uf2`.
+2. Plug USB into the right half.
 
-***
+## Things I could not verify (no access to the shield files, nothing compiled against ZMK)
 
-## PCB 
+1. **Key order:** I assumed the shield lists keys row by row, left half then right half, 5/6/6/5 per half (44 keys). Compare the first row of your old keymap.
+2. **Encoder sensor order** `<left, right>`, and that peripheral encoders work over the wired link (ZMK forwards peripheral sensors).
+3. **OLED:** read from the panel at runtime (128x64 or 128x32). If dark-on-light set `CONFIG_KLOR_OLED_INVERT=y`; if rotated set `CONFIG_KLOR_OLED_ROTATION`.
 
-[Here](/PCB/) you can find the KiCad files and Gerbers for the KLOR. 
+## Port notes
 
-***
+- Layer names (DVORAK / NUM / GAME / FN) are my labels (`#define`s in the keymap, `src/klor_layer_names.h`).
+- Key overrides became mod-morphs on the keys carrying the trigger, only on the layers Vial enabled them for. All 44,544 layer/key/modifier combinations were checked against the Vial rules.
+- Combos exist at every position pair where both keycodes occur, 100 ms like Vial. `TAB+I -> TG(0)` is a no-op in QMK, so it is "back to base layer" here.
+- Not ported: disabled override #31, tap dances TD0/TD1 (unused; ZMK has no tap-then-hold). Macro M0 is defined as `&macro_alt_f10`, unused like in Vial.
+- ZMK-only extras on the FN layer: F1+F6 (left hand) and Y+P (right hand) = bootloader.
 
-## CASE
+## Changing the cat
 
-[Here](/case/) are the case files for the KLOR. There is an acrylic case and a 3D printed case (which uses acrylic too) for every layout.
-
-***
-
-## SWITCHPLATE
-
-In every case directory you'll find the matching switchplates as **.dxf**, **.svg**, **.stl**, and a **.zip**-file, containing gerber files for a FR4 plate.
-
-***
-
-## KNOB
-
-You can use pretty much any knob, which works with the EC11 encoder, but [here](/knob/) you can find one, I designed for the KLOR.
-
-***
-
-## BUILD GUIDE
-
-Here you can find the build guides for the KLOR.\
-[KLOR build guide 3DP case](/docs/buildguide_3DP.md) (QMK)\
-[KLOR build guide stacked acrylic case](/docs/buildguide_acrylic.md) (QMK)\
-[KLOR BLE build guide 3DP case](/docs/buildguide_3DP_ble.md) (ZMK)\
-[KLOR BLE build guide stacked acrylic case](/docs/buildguide_acrylic_ble.md) (ZMK)
-
-***
-
-## FIRMWARE
-
-[QMK config](https://github.com/GEIGEIGEIST/qmk-config-klor) (supports OLED, encoders, LEDs, haptic feedback and speakers)\
-[ZMK config](https://github.com/GEIGEIGEIST/zmk-config-klor) (supports OLED, encoder, LEDs and Bluetooth)\
-[KMK config](https://github.com/moritz-john/kmk-config-klor) (supports OLED, encoders, LEDs and speakers) made by [Moritz John](https://github.com/moritz-john)\
-Thanks to [Manna Harbour](https://github.com/manna-harbour) you can find KLOR in [Miryoku ZMK](https://github.com/manna-harbour/miryoku_zmk)
-
-***
-
-## CHOC/KS27 VERSION
-
-[Sadek Baroudi](https://github.com/sadekbaroudi) did an amazing job in creating a version of the KLOR which supports KS-27 and Choc V1 switches. Including a special case for it.\
-[KLOR Sadek KS-27 and Choc V1 mod](https://github.com/sadekbaroudi/KLOR)
-
-***
-
-## CREDITS
-
-The KLORs hardware is based on the [Sofle](https://github.com/josefadamcik/SofleKeyboard) by [Josef Adamcik](https://github.com/josefadamcik).\
-Other inspirations are 
-- [Kyria](https://splitkb.com/products/kyria-pcb-kit) by [Thomas Baart](https://github.com/splitkb)
-- [Yacc46](https://github.com/1m38/keyboards/tree/main/yacc46) by [1m38](https://github.com/1m38)
-- [Elephant42](https://github.com/illness072/elephant42) by [illness072](https://github.com/illness072)
-- [Torn](https://github.com/rtitmuss/torn) by [Richard Titmuss](https://github.com/rtitmuss)
-- [Claw44](https://github.com/yfuku/claw44) by [yfuku](https://github.com/yfuku)
-
-I used the Pimoroni Haptic Buzz Footprint from the [Buzzard](https://github.com/crehmann/Buzzard) by [Christoph Rehmann](https://github.com/crehmann).
-
-***
-
-People who helped me create this board and fix stuff
-- [KarlK90](https://github.com/KarlK90)
-- [MangoIV](https://github.com/MangoIV)
-- [OxCB](https://github.com/0xCB-dev)
-- [MicroFortnight](https://github.com/microfortnight)
-- [dreipunkteinsvier](https://github.com/dreipunkteinsvier)
-
-
-If you build a KLOR I would be pretty happy to see some pictures. And if you want to leave me a tip you can do this [here](https://ko-fi.com/geigeigeist) (but please don't feel pressured)
+`python3 tools/make_cat.py` regenerates `src/cat_frames.h` (edit `draw_cat()`); needs Pillow.

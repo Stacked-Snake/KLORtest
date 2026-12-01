@@ -1,0 +1,20 @@
+# GitHub Actions matrix.  The RIGHT half is the split central (USB goes in the right half),
+# so it knows the active layer and shows it; the LEFT half is the peripheral and shows the cat.
+#
+# !! Set `board:` to your controller (all three entries):
+#      nice_nano_v2               nice!nano / clones (nRF52840)
+#      sparkfun_pro_micro_rp2040  RP2040 Pro Micro
+#    (An ATmega32U4 Pro Micro / Elite-C cannot run ZMK.)
+include:
+  - board: nice_nano_v2
+    shield: klor_left
+    artifact-name: klor_left
+    cmake-args: -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n
+  - board: nice_nano_v2
+    shield: klor_right
+    artifact-name: klor_right
+    cmake-args: -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=y
+  # Only needed on nRF52840 boards (wipes bonds/settings). Delete if you use an RP2040.
+  - board: nice_nano_v2
+    shield: settings_reset
+    artifact-name: settings_reset

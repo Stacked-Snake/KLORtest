@@ -1,0 +1,13 @@
+# Pinned to the latest stable ZMK so the build cannot change under you.
+# KEEP IN SYNC with the @tag in .github/workflows/build.yml
+manifest:
+  remotes:
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+  projects:
+    - name: zmk
+      remote: zmkfirmware
+      revision: v0.3.0
+      import: app/west.yml
+  self:
+    path: config
