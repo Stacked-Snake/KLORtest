@@ -1,54 +1,42 @@
-# KLOR ZMK config (ported from `mainklor.vil`) - TRRS wired, no RGB, no haptics
+# KLOR ZMK config (ported from `mainklor.vil`)
 
-Same 4 layers, combos, key overrides, encoder maps and macro as your Vial export, plus a layer screen on the **right** OLED and a rolling cat on the **left** OLED (previews in `preview/`).
+Self-contained repo: it **includes the KLOR shield** (`config/boards/shields/klor/`), so it builds on its own.
+Same 4 layers, combos, key overrides, encoder maps and macro as your Vial export, plus a layer screen on the **right** OLED and a rolling cat on the **left** OLED (previews in `preview/`). No RGB, no haptics.
 
-## Build (GitHub Actions)
+## Build
 
-`.github/workflows/build.yml` builds on every push. Drop this into a fork of `GEIGEIGEIST/zmk-config-klor` (it supplies the KLOR shield in `config/boards/shields/klor/`; this repo does not contain one), push, open **Actions**, download the `firmware` artifact: `klor_left.uf2`, `klor_right.uf2`, `settings_reset.uf2`.
+Push to GitHub. Actions builds `klor_left`, `klor_right`, `settings_reset` (download the `firmware` artifact). ZMK is pinned to **v0.3.0** in two places that must match: `config/west.yml` and `@v0.3.0` in `.github/workflows/build.yml`.
 
-Pinned to ZMK **v0.3.0** in two places that must match: `config/west.yml` and the `@v0.3.0` in the workflow.
-To follow ZMK `main` (Zephyr 4.1) set both to `main` and change board names to `nice_nano//zmk` in `build.yaml`.
-
-## If the build says "No shield named 'klor_right' found"
-
-This repo does not contain the KLOR shield, your fork does. Find the folder holding `klor_left.overlay` / `Kconfig.shield` in your fork:
-- `boards/shields/klor/` at the repo root: works with the `zephyr/module.yml` in this zip (it sets `board_root: .`). **Do not overwrite your own `zephyr/module.yml`, `CMakeLists.txt` or `Kconfig` if you already have them: merge instead.**
-- `config/boards/shields/klor/`: works as is.
-- Neither exists (fresh repo): copy the shield folder over from `GEIGEIGEIST/zmk-config-klor`.
-
-## Before you push: set your controller
-
-`build.yaml` says `nice_nano_v2`. Change all three entries if your KLOR has something else (e.g. `sparkfun_pro_micro_rp2040`). ATmega32U4 Pro Micros / Elite-C cannot run ZMK at all.
-
-## Wired TRRS: the important part
-
-- ZMK's wired split is **full-duplex UART**, i.e. **two data wires** through the cable (plus VCC/GND). It does **not** work over a single-data-wire TRRS like QMK's `SOFT_SERIAL_PIN`. If your KLOR's jack only carries one data line, ZMK cannot run the halves over the cable (the halves would need Bluetooth, which needs an nRF52840 controller and the original BLE setup, not this config).
-- `config/klor_wired.dtsi` points ZMK at the controller's standard Pro Micro UART (`&pro_micro_serial`, D0/D1). If your PCB routes the cable to other pins this needs a pinctrl override; the OLED I2C is not on those pins.
-- **USB goes in the RIGHT half.** The right half is built as the split central (so it knows the active layer for the layer screen); the left is powered through the cable. Deep sleep is off for that reason.
-- For a Bluetooth split instead: delete the `#include "klor_wired.dtsi"` line in the keymap and the two wired lines in `config/klor.conf`.
-
-## No RGB / haptics
-
-Nothing here enables underglow, per-key RGB or haptics. The three Vial encoder steps that were RGB actions (right knob clockwise on NUM, left knob both ways on FN) are now `&none`.
+```
+.github/workflows/build.yml      CI
+build.yaml                       what to build (board + shields)
+config/west.yml                  ZMK version pin
+config/klor.keymap, klor.conf    keymap + settings
+config/boards/shields/klor/      the KLOR shield (pins, matrix, encoders, OLED)
+CMakeLists.txt Kconfig zephyr/   OLED code as a tiny module (picked up automatically by CI)
+src/                             OLED renderer + cat frames
+```
 
 ## Flash
 
-1. `settings_reset.uf2` onto each half (nRF boards), then `klor_left.uf2` / `klor_right.uf2`.
-2. Plug USB into the right half.
+`settings_reset.uf2` to each half first, then `klor_left.uf2` / `klor_right.uf2` (double-tap reset). The halves talk to each other over **Bluetooth**; the **right** half is the one that talks to your computer (USB or BT).
 
-## Things I could not verify (no access to the shield files, nothing compiled against ZMK)
+## Hardware notes
 
-1. **Key order:** I assumed the shield lists keys row by row, left half then right half, 5/6/6/5 per half (44 keys). Compare the first row of your old keymap.
-2. **Encoder sensor order** `<left, right>`, and that peripheral encoders work over the wired link (ZMK forwards peripheral sensors).
-3. **OLED:** read from the panel at runtime (128x64 or 128x32). If dark-on-light set `CONFIG_KLOR_OLED_INVERT=y`; if rotated set `CONFIG_KLOR_OLED_ROTATION`.
+- **Pins** come from the KLOR QMK config (matrix rows C6 D7 E6 B4, cols F6 F7 B1 B3 B2 B6, encoders F5/F4, 128x64 OLED), translated to Pro Micro numbers. Needs an **nRF52840 Pro Micro-footprint board (nice!nano or clone)**.
+- **TRRS:** the KLOR's TRRS carries only *one* serial data wire (QMK `SOFT_SERIAL_PIN D2`). ZMK's wired split needs two (full-duplex UART), so this config does **not** use the cable for data. The halves link over BLE; the cable can only supply power. Each half needs power: a battery, or USB into each half.
+- **RP2040 boards cannot run this** (no Bluetooth, and no usable wired split on this PCB).
+- The OLED picture orientation depends on how your panels are mounted: if upside down set `CONFIG_KLOR_OLED_ROTATION=180` in `config/klor.conf`; dark-on-light -> `CONFIG_KLOR_OLED_INVERT=y`.
 
 ## Port notes
 
 - Layer names (DVORAK / NUM / GAME / FN) are my labels (`#define`s in the keymap, `src/klor_layer_names.h`).
 - Key overrides became mod-morphs on the keys carrying the trigger, only on the layers Vial enabled them for. All 44,544 layer/key/modifier combinations were checked against the Vial rules.
 - Combos exist at every position pair where both keycodes occur, 100 ms like Vial. `TAB+I -> TG(0)` is a no-op in QMK, so it is "back to base layer" here.
+- The three Vial encoder steps that were RGB actions are `&none` (no LEDs).
 - Not ported: disabled override #31, tap dances TD0/TD1 (unused; ZMK has no tap-then-hold). Macro M0 is defined as `&macro_alt_f10`, unused like in Vial.
-- ZMK-only extras on the FN layer: F1+F6 (left hand) and Y+P (right hand) = bootloader.
+- ZMK-only extras on the FN layer: F2+F3 / F3+F4 / F4+F5 = Bluetooth profile 0/1/2, F1+F2 = clear bond, F1+F6 (left hand) and Y+P (right hand) = bootloader.
+- The left knob lives on the peripheral half; ZMK v0.3 may not forward peripheral encoders (the original KLOR config has the same limitation).
 
 ## Changing the cat
 

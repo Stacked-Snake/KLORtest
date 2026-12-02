@@ -7,6 +7,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/init.h>
+#include <zephyr/version.h>
 #include <zephyr/drivers/display.h>
 #include <zephyr/logging/log.h>
 
@@ -169,8 +170,16 @@ ZMK_SUBSCRIPTION(klor_oled, zmk_activity_state_changed);
 ZMK_SUBSCRIPTION(klor_oled, zmk_layer_state_changed);
 #endif
 
+/* SYS_INIT callbacks lost their `const struct device *` argument in Zephyr 3.7 */
+#if KERNEL_VERSION_NUMBER >= ZEPHYR_VERSION(3, 7, 0)
 static int klor_oled_init(void)
+#else
+static int klor_oled_init(const struct device *unused)
+#endif
 {
+#if KERNEL_VERSION_NUMBER < ZEPHYR_VERSION(3, 7, 0)
+    ARG_UNUSED(unused);
+#endif
     k_work_queue_start(&oled_q, klor_oled_stack, K_THREAD_STACK_SIZEOF(klor_oled_stack),
                        K_PRIO_PREEMPT(10), NULL);
     k_thread_name_set(&oled_q.thread, "klor_oled");

@@ -1,0 +1,25 @@
+if SHIELD_KLOR_LEFT
+
+config ZMK_KEYBOARD_NAME
+	default "KLOR"
+
+endif
+
+if SHIELD_KLOR_RIGHT
+
+config ZMK_KEYBOARD_NAME
+	default "KLOR"
+
+# The RIGHT half is the split central: it holds the layer state, so it can show the layer
+# on its OLED. (The left half, the peripheral, shows the cat.)
+config ZMK_SPLIT_ROLE_CENTRAL
+	default y
+
+endif
+
+if SHIELD_KLOR_LEFT || SHIELD_KLOR_RIGHT
+
+config ZMK_SPLIT
+	default y
+
+endif

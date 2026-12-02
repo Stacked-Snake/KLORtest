@@ -1,0 +1,10 @@
+#include "klor.dtsi"
+
+/* right half = columns 6-11 of the 12-column matrix */
+&kscan0 {
+    col-offset = <6>;
+};
+
+&right_encoder {
+    status = "okay";
+};

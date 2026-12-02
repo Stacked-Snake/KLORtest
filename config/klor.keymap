@@ -23,9 +23,7 @@
 
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
-
-/* TRRS-wired split between the halves (remove this line for a Bluetooth split). */
-#include "klor_wired.dtsi"
+#include <dt-bindings/zmk/bt.h>
 
 #define DVORAK 0
 #define NUM    1
@@ -175,9 +173,13 @@
             bindings = <&tog FN>;
         };
 
-        /* ---- ZMK-only extras (NOT in your Vial): flash without reaching for the reset button.
+        /* ---- ZMK-only extras (NOT in your Vial): pair Bluetooth / flash without reaching for the reset button.
          *      On the FN layer (3) so they cannot fire while typing; each half resets itself
          *      if the key is pressed on that half. ---- */
+        combo_bt0 { timeout-ms = <100>; key-positions = <0 1>;   layers = <FN>; bindings = <&bt BT_SEL 0>; };  /* F2+F3 */
+        combo_bt1 { timeout-ms = <100>; key-positions = <1 2>;   layers = <FN>; bindings = <&bt BT_SEL 1>; };  /* F3+F4 */
+        combo_bt2 { timeout-ms = <100>; key-positions = <2 3>;   layers = <FN>; bindings = <&bt BT_SEL 2>; };  /* F4+F5 */
+        combo_bt_clear { timeout-ms = <100>; key-positions = <10 0>; layers = <FN>; bindings = <&bt BT_CLR>; };  /* F1+F2 */
         combo_boot_left  { timeout-ms = <100>; key-positions = <10 4>; layers = <FN>; bindings = <&bootloader>; };  /* F1+F6 (left hand) */
         combo_boot_right { timeout-ms = <100>; key-positions = <5 9>;  layers = <FN>; bindings = <&bootloader>; };  /* Y+P   (right hand) */
     };
