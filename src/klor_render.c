@@ -3,8 +3,6 @@
 #include "cat_frames.h"
 #include <string.h>
 
-#define KR_MAX(a, b) ((a) > (b) ? (a) : (b))
-
 void kr_init(struct kr_canvas *c, uint8_t *fb, int pw, int ph, int rot, bool msb_first, bool lit_is_one)
 {
     c->fb = fb; c->pw = pw; c->ph = ph; c->rot = rot;
@@ -74,8 +72,10 @@ void kr_draw_layer_screen(struct kr_canvas *c, uint32_t active_mask, int highest
                           const char *const *names, int nlayers)
 {
     kr_clear(c);
+    if (nlayers <= 0) return;
+    if (highest < 0) highest = 0;
     const bool tall = c->lh >= 48;
-    const char *name = (highest >= 0 && highest < nlayers && names[highest]) ? names[highest] : "?";
+    const char *name = (highest < nlayers && names[highest]) ? names[highest] : "?";
 
     /* box row */
     const int gap = 3, margin = 2;

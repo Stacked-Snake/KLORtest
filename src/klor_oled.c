@@ -18,6 +18,10 @@
 #include "klor_render.h"
 #include "klor_layer_names.h"
 
+#if !DT_HAS_CHOSEN(zephyr_display)
+#error "CONFIG_KLOR_OLED requires a zephyr,display chosen node in Devicetree"
+#endif
+
 /* ---- which screen does this half show? ---------------------------------------- */
 #if CONFIG_KLOR_OLED_MODE == 1
 #define KLOR_SHOW_LAYER 1
@@ -52,7 +56,9 @@ static bool ready;
 static bool inited;
 static bool panel_blanked;
 static volatile bool want_blank;
+#if !KLOR_SHOW_LAYER
 static uint32_t tick;
+#endif
 
 static int panel_setup(void)
 {
@@ -74,7 +80,7 @@ static int panel_setup(void)
     }
     /* A lit pixel is a 1 bit unless the panel is wired/configured with inversion. */
     bool lit_is_one = !DT_PROP_OR(DISP_NODE, inversion_on, 0);
-#if CONFIG_KLOR_OLED_INVERT
+#ifdef CONFIG_KLOR_OLED_INVERT
     lit_is_one = !lit_is_one;
 #endif
     kr_init(&canvas, fb, caps.x_resolution, caps.y_resolution, CONFIG_KLOR_OLED_ROTATION,
@@ -117,6 +123,7 @@ static void draw(void)
 
 static void frame_fn(struct k_work *work)
 {
+    ARG_UNUSED(work);
     if (!ready && panel_setup() != 0) {
         k_work_reschedule_for_queue(&oled_q, &frame_work, K_SECONDS(2)); /* retry */
         return;
@@ -156,7 +163,7 @@ static int klor_oled_event(const zmk_event_t *eh)
 #endif
     const struct zmk_activity_state_changed *ev = as_zmk_activity_state_changed(eh);
     if (ev) {
-#if CONFIG_KLOR_OLED_BLANK_ON_IDLE
+#ifdef CONFIG_KLOR_OLED_BLANK_ON_IDLE
         want_blank = (ev->state != ZMK_ACTIVITY_ACTIVE);
 #endif
         kick();

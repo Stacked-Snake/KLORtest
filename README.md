@@ -1,6 +1,6 @@
 # KLOR ZMK config (ported from `mainklor.vil`)
 
-Self-contained repo: it **includes the KLOR shield** (`config/boards/shields/klor/`), so it builds on its own.
+Self-contained repo: it **includes the KLOR shield** (`boards/shields/klor/`), so it builds on its own.
 Same 4 layers, combos, key overrides, encoder maps and macro as your Vial export, plus a layer screen on the **right** OLED and a rolling cat on the **left** OLED (previews in `preview/`). No RGB, no haptics.
 
 ## Build
@@ -12,7 +12,7 @@ Push to GitHub. Actions builds `klor_left`, `klor_right`, `settings_reset` (down
 build.yaml                       what to build (board + shields)
 config/west.yml                  ZMK version pin
 config/klor.keymap, klor.conf    keymap + settings
-config/boards/shields/klor/      the KLOR shield (pins, matrix, encoders, OLED)
+boards/shields/klor/      the KLOR shield (pins, matrix, encoders, OLED)
 CMakeLists.txt Kconfig zephyr/   OLED code as a tiny module (picked up automatically by CI)
 src/                             OLED renderer + cat frames
 ```

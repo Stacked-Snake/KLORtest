@@ -1,6 +1,6 @@
 config KLOR_OLED
 	bool "KLOR OLED screens (layer display on the central half, rolling cat on the other)"
-	default y
+	default y if (SHIELD_KLOR_LEFT || SHIELD_KLOR_RIGHT)
 	select DISPLAY
 	select I2C
 	help

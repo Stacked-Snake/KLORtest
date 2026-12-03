@@ -1,0 +1,18 @@
+/* Wired (TRRS) split transport for ZMK. ZMK's wired split is FULL-DUPLEX UART:
+ * it requires two separate data wires between the halves (TX on one side to RX on the other
+ * and vice versa) on the controller's UART pins (D0/D1 on a Pro Micro footprint).
+ * It does NOT work over a single-data-wire TRRS (QMK serial style).
+ *
+ * To enable wired split (only if your PCB is wired for full-duplex UART):
+ *   1. Add `#include "klor_wired.dtsi"` to klor_left.overlay and klor_right.overlay
+ *   2. Add `CONFIG_ZMK_SPLIT_WIRED=y`, `CONFIG_SERIAL=y`, and `CONFIG_UART_ASYNC_API=y` to config/klor.conf */
+&pro_micro_serial {
+    status = "okay";
+};
+
+/ {
+    wired_split {
+        compatible = "zmk,wired-split";
+        device = <&pro_micro_serial>;
+    };
+};
